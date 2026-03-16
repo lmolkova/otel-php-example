@@ -1,0 +1,43 @@
+services:
+  alloy:
+    image: grafana/alloy:latest
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "12345:12345"
+    environment:
+      GRAFANA_CLOUD_OTLP_ENDPOINT: ${GRAFANA_CLOUD_OTLP_ENDPOINT}
+      GRAFANA_CLOUD_INSTANCE_ID: ${GRAFANA_CLOUD_INSTANCE_ID}
+      GRAFANA_CLOUD_API_KEY: ${GRAFANA_CLOUD_API_KEY}
+    command: run --server.http.listen-addr=0.0.0.0:12345 /etc/alloy/config.alloy
+
+  app-80:
+    build:
+      context: .
+      args:
+        PHP_VERSION: "8.0"
+        OTEL_EXT_VERSION: "1.0.0"
+        COMPOSER_FILE: composer-80.json
+    environment:
+      OTEL_SERVICE_NAME: hello-php-80
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+
+    ports:
+      - "8080:8080"
+
+  app-82:
+    build:
+      context: .
+      args:
+        PHP_VERSION: "8.2"
+        OTEL_EXT_VERSION: "1.2.1"
+        COMPOSER_FILE: composer-82.json
+    ports:
+      - "8082:8080"
+    environment:
+      OTEL_SERVICE_NAME: hello-php-82
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
